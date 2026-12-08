@@ -89,7 +89,10 @@ Every push and pull request is validated by GitHub Actions
 - installs Nix with flakes enabled,
 - checks the health of `flake.lock`,
 - runs `nix flake check --all-systems` (evaluation + formatting check),
-- builds every dev shell (matrix generated from the flake itself).
+- builds every dev shell natively on x86_64 and aarch64 runners (profile list generated from the flake itself).
+
+Actions are pinned to commit SHAs and kept current by Dependabot. A weekly
+workflow (`update-flake-lock.yml`) opens a PR that updates `flake.lock`.
 
 Please make sure `nix flake check` passes locally before opening a PR.
 

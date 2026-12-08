@@ -47,7 +47,8 @@
                 docker
                 docker-compose
                 docker-buildx
-                hadolint
+                # hadolint disabled: its Haskell dep `spdx` fails to build with
+                # the current nixpkgs (Cabal-syntax mismatch). Re-enable once fixed.
                 crane
               ];
             };

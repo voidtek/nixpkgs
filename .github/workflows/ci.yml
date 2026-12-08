@@ -20,13 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Check flake.lock health
-        uses: DeterminateSystems/flake-checker-action@main
+        uses: DeterminateSystems/flake-checker-action@786422608c7bded2bbc9741ad9f91356842bf520 # v14
 
       - name: Run flake checks
         run: nix flake check --all-systems --print-build-logs
@@ -38,10 +38,10 @@ jobs:
       profiles: ${{ steps.list.outputs.profiles }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: List dev shells for the current system
         id: list
@@ -53,19 +53,21 @@ jobs:
           echo "profiles=${profiles}" >>"$GITHUB_OUTPUT"
 
   build-shells:
-    name: Build dev shell (${{ matrix.profile }})
+    name: Build dev shell (${{ matrix.profile }}, ${{ matrix.os }})
     needs: discover
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        # Build natively on both supported architectures.
+        os: [ubuntu-latest, ubuntu-24.04-arm]
         profile: ${{ fromJSON(needs.discover.outputs.profiles) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Build ${{ matrix.profile }} dev shell
         run: nix develop ".#${{ matrix.profile }}" --command true
