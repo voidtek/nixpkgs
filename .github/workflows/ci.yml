@@ -69,5 +69,10 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: Build ${{ matrix.profile }} dev shell
-        run: nix develop ".#${{ matrix.profile }}" --command true
+      - name: Smoke-test ${{ matrix.profile }} dev shell
+        # The commands to run are defined in flake.nix (`smoke` per profile),
+        # so every tool is started once to prove it works.
+        run: |
+          system="$(nix eval --raw --impure --expr 'builtins.currentSystem')"
+          script="$(nix eval --raw ".#devShells.${system}.${{ matrix.profile }}.smokeScript")"
+          nix develop ".#${{ matrix.profile }}" --command bash -c "$script"

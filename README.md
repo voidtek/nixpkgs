@@ -28,7 +28,7 @@ All environments also include a set of **common tools** (see below).
 
 ### Common Tools (all environments)
 
-`fish` `wget` `curl` `shellcheck` `unzip` `htop` `btop` `nano` `cacert` `gnupg` `ncdu` `git` `fastfetch` `nodejs` `yq` `bitwarden-cli` `python3` `uv`
+`fish` `wget` `curl` `shellcheck` `unzip` `htop` `btop` `nano` `cacert` `gnupg` `ncdu` `git` `fastfetch` `nodejs` (24 LTS) `yq` `bitwarden-cli` `python3` `uv`
 
 ## Usage
 

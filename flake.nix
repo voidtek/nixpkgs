@@ -30,6 +30,7 @@
             default = {
               description = "Basic dev tools";
               packages = [ ];
+              smoke = [ ];
             };
 
             python = {
@@ -38,6 +39,11 @@
               packages = with pkgs; [
                 python-launcher
                 python3Packages.pylint
+              ];
+              # Commands run by CI to check that the tools actually start.
+              smoke = [
+                "pylint --version"
+                "command -v py"
               ];
             };
 
@@ -50,6 +56,14 @@
                 hadolint
                 crane
               ];
+              # Commands run by CI to check that the tools actually start.
+              smoke = [
+                "docker --version"
+                "docker-compose --version"
+                "docker buildx version"
+                "hadolint --version"
+                "crane version"
+              ];
             };
 
             hugo = {
@@ -59,6 +73,13 @@
                 go
                 libwebp
                 imagemagick
+              ];
+              # Commands run by CI to check that the tools actually start.
+              smoke = [
+                "hugo version"
+                "go version"
+                "cwebp -version"
+                "magick -version"
               ];
             };
 
@@ -85,6 +106,27 @@
                 jsonnet-bundler
                 dnsutils
               ];
+              # Commands run by CI to check that the tools actually start.
+              smoke = [
+                "tofu version"
+                "kubectl version --client"
+                "talosctl version --client"
+                "k9s version"
+                "helm version"
+                "tflint --version"
+                "terraform-docs --version"
+                "kube-score version"
+                "kubeconform -v"
+                "helm-docs --version"
+                "yamllint --version"
+                "aws --version"
+                "renovate --version"
+                "updatecli version"
+                "glab --version"
+                "jsonnet --version"
+                "jb --version"
+                "dig -v"
+              ];
             };
 
             security = {
@@ -94,6 +136,13 @@
                 pip-audit
                 gitleaks
                 nmap
+              ];
+              # Commands run by CI to check that the tools actually start.
+              smoke = [
+                "osv-scanner --version"
+                "pip-audit --version"
+                "gitleaks version"
+                "nmap --version"
               ];
             };
           };
@@ -113,11 +162,24 @@
             ncdu
             git
             fastfetch
-            nodejs
+            nodejs_24 # LTS; pinned so lock updates do not change the major version
             yq
             bitwarden-cli
             python3
             uv
+          ];
+
+          # Smoke tests for the common tools, run in every profile.
+          commonSmoke = [
+            "fish --version"
+            "git --version"
+            "curl --version"
+            "shellcheck --version"
+            "yq --version"
+            "bw --version"
+            "node --version"
+            "python3 --version"
+            "uv --version"
           ];
 
           # Prefix the prompt with the active profile name.
@@ -133,19 +195,40 @@
             fi
           '';
 
-          # Drop into Fish automatically; opt out with NIXPKGS_NO_FISH=1.
+          # Fish ignores PS1, so wrap its prompt to show the profile name.
+          fishPrompt = ''
+            functions -c fish_prompt __nixpkgs_orig_prompt
+            function fish_prompt
+              set_color brblack
+              echo -n "[$NIXPKGS_PROFILE] "
+              set_color normal
+              __nixpkgs_orig_prompt
+            end
+          '';
+
+          # Drop into Fish automatically, only in interactive shells so that
+          # `nix develop --command ...` still runs its command.
+          # Opt out with NIXPKGS_NO_FISH=1.
           fishLaunch = ''
-            if [ -z "''${NIXPKGS_NO_FISH:-}" ] \
-              && command -v fish >/dev/null 2>&1 \
-              && [ "$SHELL" != "$(command -v fish)" ]; then
-              exec fish
-            fi
+            case "$-" in
+            *i*)
+              if [ -z "''${NIXPKGS_NO_FISH:-}" ] \
+                && command -v fish >/dev/null 2>&1 \
+                && [ "$SHELL" != "$(command -v fish)" ]; then
+                exec fish --init-command ${lib.escapeShellArg fishPrompt}
+              fi
+              ;;
+            esac
           '';
 
           mkDevShell =
             name: profile:
             pkgs.mkShellNoCC {
               packages = commonPackages ++ profile.packages;
+              # Script run by CI inside the shell; stops at the first failure.
+              passthru.smokeScript =
+                "set -e\n"
+                + lib.concatMapStringsSep "\n" (c: "echo '+ ${c}'; ${c} >/dev/null") (commonSmoke ++ profile.smoke);
               shellHook = ''
                 ${promptHook name}
                 echo ""

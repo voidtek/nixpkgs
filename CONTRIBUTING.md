@@ -28,8 +28,9 @@ development environments as a Nix flake.
 
 Everything lives in a single `flake.nix`; there are no per-profile files.
 
-- **`profiles`** — the single source of truth. Each entry has a `description`
-  and a `packages` list. Dev shells are generated from it with `mapAttrs`.
+- **`profiles`** — the single source of truth. Each entry has a `description`,
+  a `packages` list and a `smoke` list (commands CI runs to check that the
+  tools start, e.g. `"kubectl version --client"`). Dev shells are generated from it with `mapAttrs`.
 - **`commonPackages`** — tools added to *every* profile.
 - **`mkDevShell`** — builds a shell (prompt prefix, welcome message, Fish
   launch) from a profile definition.
@@ -38,7 +39,7 @@ Everything lives in a single `flake.nix`; there are no per-profile files.
 
 ### Adding a new environment
 
-Add an entry to the `profiles` attrset in `flake.nix`:
+Add an entry (with `description`, `packages` and `smoke`) to the `profiles` attrset in `flake.nix`:
 
 ```nix
 <name> = {
@@ -47,6 +48,7 @@ Add an entry to the `profiles` attrset in `flake.nix`:
     somePackage
     anotherPackage
   ];
+  smoke = [ "somePackage --version" ];
 };
 ```
 
@@ -55,6 +57,7 @@ project documents its environments (e.g. a table in `README.md`), update it too.
 
 ### Adding packages
 
+Add a matching command to the profile's `smoke` list so CI proves it starts.
 - A tool needed everywhere → add it to `commonPackages`.
 - A tool for a single environment → add it to that profile's `packages`.
 
@@ -89,7 +92,7 @@ Every push and pull request is validated by GitHub Actions
 - installs Nix with flakes enabled,
 - checks the health of `flake.lock`,
 - runs `nix flake check --all-systems` (evaluation + formatting check),
-- builds every dev shell natively on x86_64 and aarch64 runners (profile list generated from the flake itself).
+- builds every dev shell and runs its smoke tests natively on x86_64 and aarch64 runners (profile list generated from the flake itself).
 
 Actions are pinned to commit SHAs and kept current by Dependabot. A weekly
 workflow (`update-flake-lock.yml`) opens a PR that updates `flake.lock`.
