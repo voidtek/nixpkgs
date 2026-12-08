@@ -2,7 +2,7 @@
   description = "Reproducible development environments with Nix flakes";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -47,8 +47,7 @@
                 docker
                 docker-compose
                 docker-buildx
-                # hadolint disabled: its Haskell dep `spdx` fails to build with
-                # the current nixpkgs (Cabal-syntax mismatch). Re-enable once fixed.
+                hadolint
                 crane
               ];
             };
